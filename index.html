@@ -830,15 +830,22 @@ function atual(){pintaLeitura();if(PLAN&&!$("dash").hidden){desenhaProg();desenh
    const base={t:"img",iv:paleta(c),ac:"",logo:c.toDataURL("image/png"),wm:true,nome:cfg.n,time:""};
    P=Object.assign(JSON.parse(JSON.stringify(base)),{base,baseId:id});ap()};im.src=cfg.l}
  // Ao abrir pelo link da igreja: aplica só na primeira vez (depois a pessoa pode personalizar à vontade)
- {let cfg=null,id="";try{const q=new URLSearchParams(location.search).get("ig");if(q&&IGREJAS[q]){cfg=IGREJAS[q];id="ig:"+q}
+ const TIMEPRE={corinthians:"Corinthians",saopaulo:"São Paulo",palmeiras:"Palmeiras",santos:"Santos"};
+ {const k=window.IG_FIXA||new URLSearchParams(location.search).get("time")||"";const tn=TIMEPRE[k];
+  if(tn&&P.baseId!=="time:"+k){const c=TIMES.find(x=>x[0]===tn);const base={t:"time",time:tn,iv:tema(rgb(c[1]),false),ac:"",logo:"",wm:false,nome:"Bíblia "+tn};P=Object.assign(JSON.parse(JSON.stringify(base)),{base,baseId:"time:"+k});ap()}}
+ {let cfg=null,id="";try{const q=window.IG_FIXA||new URLSearchParams(location.search).get("ig");if(q&&IGREJAS[q]){cfg=IGREJAS[q];id="ig:"+q}
    const m=location.hash.match(/cfg=([\w-]+)/);if(m){cfg=JSON.parse(b64d(m[1]));id="cfg:"+m[1].slice(0,40)+m[1].length}}catch(e){}
   if(cfg&&cfg.n&&cfg.l&&P.baseId!==id)aplicaIgreja(cfg,id)}
  // Gerador de links
  let G={l:""};
  const waLink=(nome,url)=>"https://wa.me/?text="+encodeURIComponent("Olá! Preparei para a "+nome+" um app de devocional para ler a Bíblia inteira em um ano, em ordem cronológica ou tradicional, com o logo da igreja. É grátis e funciona no celular: "+url);
- Object.keys(IGREJAS).forEach(k=>{const c=IGREJAS[k],u=BASE+"?ig="+k,d=document.createElement("div");d.className="gl";
+ Object.keys(IGREJAS).forEach(k=>{const c=IGREJAS[k],u=BASE+k+"/",d=document.createElement("div");d.className="gl";
   d.innerHTML='<img alt=""><span></span><a class="btn pri" target="_blank" rel="noopener">WhatsApp</a><button class="btn">Copiar</button>';
   d.querySelector("img").src=c.l;d.querySelector("span").textContent=c.n;d.querySelector("a").href=waLink(c.n,u);
+  d.querySelector("button").onclick=e=>copia(u,e.target);$("gerProntos").appendChild(d)});
+ Object.keys(TIMEPRE).forEach(k=>{const n=TIMEPRE[k],u=BASE+k+"/",d=document.createElement("div");d.className="gl";
+  d.innerHTML='<img alt=""><span></span><a class="btn pri" target="_blank" rel="noopener">WhatsApp</a><button class="btn">Copiar</button>';d.querySelector("img").src=k+"/icon-192.png";d.querySelector("img").onerror=e=>e.target.style.visibility="hidden";
+  d.querySelector("span").textContent="Bíblia "+n;d.querySelector("a").href="https://wa.me/?text="+encodeURIComponent("Olá! Olha que legal: um app de Bíblia e devocional com as cores do "+n+". É grátis e funciona no celular: "+u);
   d.querySelector("button").onclick=e=>copia(u,e.target);$("gerProntos").appendChild(d)});
  function copia(t,bt){const ok=()=>{const o=bt.textContent;bt.textContent="✓ Copiado";setTimeout(()=>bt.textContent=o,1500)};
   try{navigator.clipboard.writeText(t).then(ok,()=>{prompt&&0;$("gMsg").textContent=t})}catch(e){$("gMsg").textContent=t}}
