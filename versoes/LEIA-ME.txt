@@ -1,0 +1,2 @@
+Coloque aqui um arquivo por versão: <id>.json no formato {"Gênesis":[["título","v1","v2",...],...],...}
+IDs previstos: bpm, blt, onbv, tft (gratuitas) e nvi, nvt, naa, ara, arc, ntlh, acf (pagas, só com licença).
