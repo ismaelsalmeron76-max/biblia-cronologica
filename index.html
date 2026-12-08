@@ -94,6 +94,13 @@ main{position:relative;z-index:1}
 .gprev{display:flex;align-items:center;gap:10px;margin:8px 0}.gprev img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--ac)}
 .gl{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--ln)}.gl img{width:36px;height:36px;border-radius:50%}.gl span{flex:1}.gl .btn{padding:6px 10px;font-size:.9rem;text-decoration:none}
 a.btn{display:inline-block;text-decoration:none}
+.tab.big{font-size:1.05rem;font-weight:bold}
+#bBusca{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--fg);margin:4px 0 10px}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.lv button{padding:12px 8px;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer;text-align:left}
+.lv button small{display:block;color:var(--mut);font-size:.75rem}.lv button.lid{border-color:var(--ok)}
+.nav{display:flex;gap:8px;align-items:center;margin:4px 0 10px}.nav .ref{flex:1;font-weight:bold}
+.bt{font-size:1.1rem;line-height:1.75}.cont{display:flex;align-items:center;gap:10px;justify-content:space-between}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -145,10 +152,25 @@ a.btn{display:inline-block;text-decoration:none}
 </div>
 <div class="zoom"><span class="lg">Tamanho da letra</span><button class="btn" id="zM" aria-label="Diminuir letra">A−</button><span id="zV" class="lg">100%</span><button class="btn" id="zP" aria-label="Aumentar letra"><b>A+</b></button></div>
 <div class="tabs">
-<button class="tab on" id="td">Devocional</button>
-<button class="tab" id="tl">Leitura completa</button>
+<button class="tab big" id="tb">📖 Bíblia</button>
+<button class="tab big on" id="td">🙏 Devocional</button>
+<button class="tab" id="tl">Plano completo</button>
 <button class="tab" id="tj" hidden>Jogo</button>
 </div>
+
+<section id="pbib" hidden>
+<div id="bCont" class="card cont" hidden></div>
+<div id="bLivros">
+<input type="search" id="bBusca" placeholder="Buscar livro ou ir direto: João 3, Sl 23" autocomplete="off" aria-label="Buscar livro">
+<div id="bLista"></div>
+</div>
+<div id="bCaps" hidden><div class="row"><button class="btn" id="bVoltaL">‹ Livros</button></div><h2 class="hd" id="bLivroT"></h2><div id="bGrid" class="grid"></div></div>
+<div id="bLer" hidden>
+<div class="nav"><button class="btn" id="bAnt" aria-label="Capítulo anterior">‹</button><button class="btn ref" id="bRef"></button><button class="btn" id="bProx" aria-label="Próximo capítulo">›</button></div>
+<div class="card tx bt" id="bTx"></div>
+<div class="row"><button class="btn pri" id="bLido"></button><button class="btn" id="bProx2">Próximo capítulo ›</button></div>
+</div>
+</section>
 
 <section id="pd">
 <div id="setup" class="card" hidden>
@@ -810,10 +832,40 @@ function atual(){pintaLeitura();if(PLAN&&!$("dash").hidden){desenhaProg();desenh
  $("pOk").onclick=()=>{$("pers").hidden=true;window.scrollTo(0,0)};
  ap()}
 // ===== Abas =====
-function aba(n){["pd","pl","pj"].forEach((s,i)=>{$(s).hidden=i!==n});["td","tl","tj"].forEach((t,i)=>$(t).classList.toggle("on",i===n));if(n===1&&!VORD)vOrd(PLAN?PLAN.ord:"c");atual()}
-$("td").onclick=()=>aba(0);$("tl").onclick=()=>aba(1);$("tj").onclick=()=>aba(2);
+// ===== Aba Bíblia (leitura livre) =====
+{const AB={"Gênesis":"gn","Êxodo":"ex","Levítico":"lv","Números":"nm","Deuteronômio":"dt","Josué":"js","Juízes":"jz","Rute":"rt","1 Samuel":"1sm","2 Samuel":"2sm","1 Reis":"1rs","2 Reis":"2rs","1 Crônicas":"1cr","2 Crônicas":"2cr","Esdras":"ed","Neemias":"ne","Ester":"et","Jó":"jo","Salmos":"sl","Provérbios":"pv","Eclesiastes":"ec","Cantares":"ct","Isaías":"is","Jeremias":"jr","Lamentações":"lm","Ezequiel":"ez","Daniel":"dn","Oséias":"os","Joel":"jl","Amós":"am","Obadias":"ob","Jonas":"jn","Miquéias":"mq","Naum":"na","Habacuque":"hc","Sofonias":"sf","Ageu":"ag","Zacarias":"zc","Malaquias":"ml","Mateus":"mt","Marcos":"mc","Lucas":"lc","João":"jo","Atos":"at","Romanos":"rm","1 Coríntios":"1co","2 Coríntios":"2co","Gálatas":"gl","Efésios":"ef","Filipenses":"fp","Colossenses":"cl","1 Tessalonicenses":"1ts","2 Tessalonicenses":"2ts","1 Timóteo":"1tm","2 Timóteo":"2tm","Tito":"tt","Filemom":"fm","Hebreus":"hb","Tiago":"tg","1 Pedro":"1pe","2 Pedro":"2pe","1 João":"1jo","2 João":"2jo","3 João":"3jo","Judas":"jd","Apocalipse":"ap"};
+ const sem=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+ let POS=ld("bc_pos",null),LV=null;
+ const caps=bk=>B[bk].length,lidoN=bk=>B[bk].reduce((s,_,i)=>s+frac(bk+"|"+(i+1)),0);
+ function livros(f){const L=$("bLista");L.innerHTML="";const q=sem(f||"");
+  [["Antigo Testamento",LIV.slice(0,NT0)],["Novo Testamento",LIV.slice(NT0)]].forEach(([t,ls])=>{
+   const m=ls.filter(bk=>!q||sem(bk).includes(q)||(AB[bk]||"")===q.replace(/\d+.*$/,"").trim());if(!m.length)return;
+   const h=document.createElement("h3");h.className="hd";h.textContent=t;L.appendChild(h);const g=document.createElement("div");g.className="lv";
+   m.forEach(bk=>{const b=document.createElement("button"),n=lidoN(bk);b.innerHTML="<b></b><small></small>";b.querySelector("b").textContent=bk;
+    b.querySelector("small").textContent=caps(bk)+(caps(bk)>1?" capítulos":" capítulo")+(n>0.01?" · "+Math.round(n/caps(bk)*100)+"% lido":"");if(n>=caps(bk)-0.01)b.classList.add("lid");
+    b.onclick=()=>abreLivro(bk);g.appendChild(b)});L.appendChild(g)})}
+ function tela(t){$("bLivros").hidden=t!=="l";$("bCaps").hidden=t!=="c";$("bLer").hidden=t!=="r";cont();window.scrollTo(0,0)}
+ function abreLivro(bk){LV=bk;if(caps(bk)===1){ler(bk,1);return}$("bLivroT").textContent=bk;const g=$("bGrid");g.innerHTML="";
+  B[bk].forEach((_,i)=>{const c=document.createElement("button"),f=frac(bk+"|"+(i+1));c.className="cc"+(f>=1?" on":f>0?" mei":"");c.textContent=i+1;c.onclick=()=>ler(bk,i+1);g.appendChild(c)});tela("c")}
+ function vizinho(bk,c,d){let i=LIV.indexOf(bk);c+=d;if(c<1){i--;if(i<0)return null;return[LIV[i],caps(LIV[i])]}if(c>caps(bk)){i++;if(i>=LIV.length)return null;return[LIV[i],1]}return[bk,c]}
+ function ler(bk,c){LV=bk;POS={bk,c};sv("bc_pos",POS);const u={bk,c,va:1,vb:nv(bk,c)};
+  $("bRef").textContent=bk+" "+c;$("bTx").innerHTML=txtU(u);
+  const a=vizinho(bk,c,-1),p=vizinho(bk,c,1);$("bAnt").disabled=!a;$("bProx").disabled=$("bProx2").disabled=!p;
+  const pl=()=>{const l=cobre(u);$("bLido").className="btn"+(l?"":" pri");$("bLido").textContent=l?"✓ Lido (tocar para desmarcar)":"Marcar "+bk+" "+c+" como lido"};pl();
+  $("bLido").onclick=()=>{marca(u,!cobre(u));salva();pl();atual()};
+  $("bAnt").onclick=()=>a&&ler(...a);$("bProx").onclick=$("bProx2").onclick=()=>p&&ler(...p);tela("r")}
+ function cont(){const c=$("bCont");if(!POS||!$("bLer").hidden){c.hidden=true;return}c.hidden=false;c.innerHTML="<span>Continuar de onde parei: <b></b></span>";c.querySelector("b").textContent=POS.bk+" "+POS.c;
+  const b=document.createElement("button");b.className="btn pri";b.textContent="Abrir";b.onclick=()=>ler(POS.bk,POS.c);c.appendChild(b)}
+ $("bRef").onclick=()=>abreLivro(LV);$("bVoltaL").onclick=()=>{livros($("bBusca").value);tela("l")};
+ $("bBusca").oninput=()=>livros($("bBusca").value);
+ $("bBusca").onkeydown=e=>{if(e.key!=="Enter")return;const v=sem($("bBusca").value),m=v.match(/^(.*?)\s*(\d+)$/);if(!m)return;
+  const nome=m[1].trim(),c=+m[2];const bk=LIV.find(b=>sem(b)===nome||AB[b]===nome)||LIV.find(b=>sem(b).startsWith(nome));if(bk&&c>=1&&c<=caps(bk)){$("bBusca").blur();ler(bk,c)}};
+ window.bibliaMostra=()=>{if($("bLer").hidden&&$("bCaps").hidden)livros($("bBusca").value);cont()};
+ livros("");tela("l")}
+function aba(n){["pd","pl","pj","pbib"].forEach((s,i)=>{$(s).hidden=i!==n});["td","tl","tj","tb"].forEach((t,i)=>$(t).classList.toggle("on",i===n));if(n===1&&!VORD)vOrd(PLAN?PLAN.ord:"c");sv("bc_aba",n);atual();if(n===3)bibliaMostra()}
+$("td").onclick=()=>aba(0);$("tl").onclick=()=>aba(1);$("tj").onclick=()=>aba(2);$("tb").onclick=()=>aba(3);
 if(PLAN){$("setup").hidden=true;$("dash").hidden=false}else abreSetup();
-aba(0);
+{const a=ld("bc_aba",3);aba(a===2?0:a)}
 
 // Jogo
 let G={u:1,s:{}};
