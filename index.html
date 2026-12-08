@@ -111,6 +111,13 @@ a.btn{display:inline-block;text-decoration:none}
 .vv.on{box-shadow:0 0 0 2px var(--ac) inset}.vv small{display:block;color:var(--mut)}.vv[disabled]{opacity:.6}
 .vh{margin:14px 0 4px;font-weight:bold}
 .vmark{background:color-mix(in srgb,var(--ac) 22%,transparent);border-radius:4px;transition:background 2s}
+.wheels{position:relative;display:flex;gap:6px;height:264px;margin-top:8px}
+.wheels::before{content:"";position:absolute;left:0;right:0;top:110px;height:44px;border-radius:10px;background:color-mix(in srgb,var(--ac) 16%,transparent);border:1px solid var(--ac);pointer-events:none}
+.wcol{flex:2;overflow-y:auto;scroll-snap-type:y mandatory;padding:110px 0;scrollbar-width:thin;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wcol.w2{flex:1}.wcol div{height:44px;line-height:44px;scroll-snap-align:center;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;cursor:pointer;color:var(--mut)}
+.wcol div.on{color:var(--fg);font-weight:bold;font-size:1.05rem}
+.whd{display:flex;gap:6px;color:var(--mut);font-size:.85rem;font-weight:bold;text-align:center;margin-top:10px}.whd span{flex:1}.whd span:first-child{flex:2}
+.wler{width:100%;margin-top:12px;font-size:1.05rem}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -178,7 +185,11 @@ a.btn{display:inline-block;text-decoration:none}
 <div id="sLiv">
 <div class="tabs"><button class="tab" id="oTrad">Tradicional</button><button class="tab" id="oCron">Cronológica</button></div>
 <input type="search" id="bBusca" placeholder="Buscar livro ou ir direto: Jo 3:16, Sl 23" autocomplete="off" aria-label="Buscar livro">
-<div id="bLista"></div></div>
+<div class="whd"><span>Livro</span><span>Capítulo</span><span>Versículo</span></div>
+<div class="wheels"><div class="wcol" id="wLiv" aria-label="Livro"></div><div class="wcol w2" id="wCap" aria-label="Capítulo"></div><div class="wcol w2" id="wVer" aria-label="Versículo"></div></div>
+<p class="lg" style="text-align:center;margin:6px 0 0">Role cada coluna com o dedo</p>
+<button class="btn pri wler" id="wLer">Ler</button>
+<div id="bLista" hidden></div></div>
 <div id="sCap" hidden><button class="btn" id="sVolta">‹ Livros</button><h3 class="hd" id="sCapT"></h3><div id="bGrid" class="grid"></div></div>
 <div id="sVrs" hidden><button class="btn" id="sVolta2">‹ Capítulos</button><h3 class="hd" id="sVrsT"></h3><button class="btn pri" id="sTudo">Ler o capítulo inteiro</button><p class="lg">ou toque no versículo:</p><div id="vGrid" class="grid"></div></div>
 <div id="sVer" hidden></div>
@@ -866,7 +877,7 @@ async function textoVersao(id){if(TEXTOS[id])return TEXTOS[id];const r=await fet
  const sem=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim();
  let POS=ld("bc_pos",{bk:"Gênesis",c:1}),ORDL=ld("bc_ordl","t"),VER=ld("bc_ver","blivre"),SEL=null;
  const caps=bk=>B[bk].length,lidoN=bk=>B[bk].reduce((s,_,i)=>s+frac(bk+"|"+(i+1)),0);
- const abre=v=>{$("sheet").hidden=false;["sLiv","sCap","sVer","sVrs"].forEach(x=>$(x).hidden=x!==v);$("sTit").textContent={sLiv:"Escolha o livro",sCap:"Escolha o capítulo",sVrs:"Escolha o versículo",sVer:"Escolha a versão"}[v];$("sheet").querySelector(".sbox").scrollTop=0};
+ const abre=v=>{$("sheet").hidden=false;["sLiv","sCap","sVer","sVrs"].forEach(x=>$(x).hidden=x!==v);$("sTit").textContent={sLiv:"Livro, capítulo e versículo",sCap:"Escolha o capítulo",sVrs:"Escolha o versículo",sVer:"Escolha a versão"}[v];$("sheet").querySelector(".sbox").scrollTop=0};
  const fecha=()=>{$("sheet").hidden=true};
  function btnLivro(bk,rot,cap0){const b=document.createElement("button"),n=lidoN(bk);b.innerHTML="<b></b><small></small>";b.querySelector("b").textContent=rot||bk;
   b.querySelector("small").textContent=(rot?"":caps(bk)+(caps(bk)>1?" capítulos":" capítulo"))+(n>0.01?(rot?"":" · ")+Math.round(n/caps(bk)*100)+"% lido":"");
@@ -902,10 +913,29 @@ async function textoVersao(id){if(TEXTOS[id])return TEXTOS[id];const r=await fet
   $("bLido").onclick=()=>{marca(u,!cobre(u));salva();pl();atual()};
   $("bAnt").onclick=()=>a&&ler(...a);$("bProx").onclick=()=>p&&ler(...p);
   const alvo=vv&&document.getElementById("vs"+vv);if(alvo&&!$("pbib").hidden){alvo.classList.add("vmark");setTimeout(()=>alvo.scrollIntoView({block:"center"}),30);setTimeout(()=>alvo.classList.remove("vmark"),4000)}else window.scrollTo(0,0)}
- $("bBk").onclick=()=>{livros();abre("sLiv")};$("bCp").onclick=()=>capitulos(POS.bk);$("bVer").onclick=versoes;
- $("sX").onclick=fecha;$("sheet").onclick=e=>{if(e.target===$("sheet"))fecha()};$("sVolta").onclick=()=>{livros();abre("sLiv")};
- $("oTrad").onclick=()=>{ORDL="t";sv("bc_ordl",ORDL);livros()};$("oCron").onclick=()=>{ORDL="c";sv("bc_ordl",ORDL);livros()};
- $("bBusca").oninput=livros;
+
+ // ===== Seletor por rolagem (Livro | Capítulo | Versículo) =====
+ const IH=44;let WL=[],WS={l:0,c:1,v:1},wt={};
+ function itensLivro(){const q=sem($("bBusca").value||"").replace(/\s*\d+([:.]\d+)?$/,"");const ok=bk=>!q||sem(bk).includes(q)||AB[bk]===q;const out=[];
+  if(ORDL==="t")LIV.forEach(bk=>{if(ok(bk))out.push({bk,rot:bk,c0:1})});
+  else R_LINES.forEach(l=>{if(l[0]==="#")return;l.split("|")[1].split("; ").forEach(r=>{const m=r.match(/^((?:\d )?[^\d]+?) (\d.*)$/);if(m&&ok(m[1]))out.push({bk:m[1],rot:m[1]+" "+m[2],c0:parseInt(m[2])})})});return out}
+ function enche(col,arr,sel){const el=$(col);el.innerHTML="";arr.forEach((t,i)=>{const d=document.createElement("div");d.textContent=t;d.onclick=()=>el.scrollTo({top:i*IH,behavior:"smooth"});el.appendChild(d)});
+  marcaW(col,sel);requestAnimationFrame(()=>{el.scrollTop=sel*IH})}
+ function marcaW(col,i){[...$(col).children].forEach((d,k)=>d.classList.toggle("on",k===i))}
+ function wCaps(keep){const it=WL[WS.l];if(!it)return;const n=caps(it.bk);if(!keep)WS.c=Math.min(it.c0,n);enche("wCap",Array.from({length:n},(_,i)=>String(i+1)),WS.c-1);wVers(keep)}
+ function wVers(keep){const it=WL[WS.l];if(!it)return;const n=nv(it.bk,WS.c);if(!keep)WS.v=1;WS.v=Math.min(WS.v,n);enche("wVer",Array.from({length:n},(_,i)=>String(i+1)),WS.v-1)}
+ function wLivros(bkSel,cSel,vSel){WL=itensLivro();$("oTrad").classList.toggle("on",ORDL==="t");$("oCron").classList.toggle("on",ORDL==="c");
+  let i=0;if(bkSel){let best=-1;WL.forEach((x,k)=>{if(x.bk===bkSel&&x.c0<=(cSel||1)&&(best<0||x.c0>=WL[best].c0))best=k});i=best<0?Math.max(0,WL.findIndex(x=>x.bk===bkSel)):best}
+  WS.l=Math.max(0,i);WS.c=cSel||1;WS.v=vSel||1;enche("wLiv",WL.map(x=>x.rot),WS.l);
+  if(WL.length){wCaps(!!bkSel)}else{$("wCap").innerHTML="";$("wVer").innerHTML=""}}
+ ["wLiv","wCap","wVer"].forEach(col=>$(col).addEventListener("scroll",()=>{clearTimeout(wt[col]);wt[col]=setTimeout(()=>{const el=$(col),i=Math.max(0,Math.min(el.children.length-1,Math.round(el.scrollTop/IH)));marcaW(col,i);
+   if(col==="wLiv"&&i!==WS.l){WS.l=i;wCaps(false)}else if(col==="wCap"&&i!==WS.c-1){WS.c=i+1;wVers(false)}else if(col==="wVer")WS.v=i+1},110)}));
+ $("wLer").onclick=()=>{const it=WL[WS.l];if(!it)return;fecha();ler(it.bk,WS.c,WS.v>1?WS.v:0)};
+ const abreRoda=()=>{abre("sLiv");wLivros(POS.bk,POS.c,1)};
+ $("bBk").onclick=abreRoda;$("bCp").onclick=abreRoda;$("bVer").onclick=versoes;
+ $("sX").onclick=fecha;$("sheet").onclick=e=>{if(e.target===$("sheet"))fecha()};$("sVolta").onclick=abreRoda;
+ $("oTrad").onclick=()=>{ORDL="t";sv("bc_ordl",ORDL);wLivros(WL[WS.l]&&WL[WS.l].bk,WS.c,WS.v)};$("oCron").onclick=()=>{ORDL="c";sv("bc_ordl",ORDL);wLivros(WL[WS.l]&&WL[WS.l].bk,WS.c,WS.v)};
+ $("bBusca").oninput=()=>wLivros();
  $("bBusca").onkeydown=e=>{if(e.key!=="Enter")return;const v=sem($("bBusca").value),m=v.match(/^(.*?)\s*(\d+)(?:[:.](\d+))?$/);if(!m)return;
   const nome=m[1].trim(),c=+m[2],raw=$("bBusca").value.trim().toLowerCase();const bk=/^j[óò]\b|^j[óò]\s/.test(raw)||raw.startsWith("jó")?"Jó":(LIV.find(b=>AB[b]===nome)||LIV.find(b=>sem(b)===nome)||LIV.find(b=>sem(b).startsWith(nome)));if(bk&&c>=1&&c<=caps(bk)){$("bBusca").blur();$("bBusca").value="";fecha();ler(bk,c,m[3]?Math.min(+m[3],nv(bk,c)):0)}};
  window.bibliaMostra=()=>ler(POS.bk,POS.c);
