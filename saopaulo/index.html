@@ -1011,7 +1011,7 @@ async function textoVersao(id){if(TEXTOS[id])return TEXTOS[id];const r=await fet
  if(!TEXTOS[VER])textoVersao(VER).then(()=>{ler(POS.bk,POS.c);atual()}).catch(()=>{VER=VERG="blivre";ler(POS.bk,POS.c)});ler(POS.bk,POS.c)}
 // ===== Marcar versículos com cor, copiar e compartilhar =====
 {const SELV=new Set(),bar=document.createElement("div");bar.id="mbar";bar.hidden=true;document.body.appendChild(bar);
- const CORES=["#ffe066","#b2f2bb","#a5d8ff","#fcc2d7","#ffc078","#d0bfff"];
+ const CORES=["#ffe066","#ff8787","#b2f2bb","#a5d8ff","#fcc2d7","#ffc078","#d0bfff"];
  const ordK=k=>{const [bk,c,v]=k.split("|");return LIV.indexOf(bk)*1e6+(+c)*1e3+(+v)};
  const sigla=bk=>{let id="blivre";try{if(TEXTOS[VERG]&&TEXTOS[VERG][bk])id=VERG}catch(e){}const v=VERSOES.find(x=>x.id===id);return v?v.sigla:"BLIVRE"};
  const txtV=(bk,c,v)=>{let T=B;try{if(TEXTOS[VERG]&&TEXTOS[VERG][bk])T=TEXTOS[VERG]}catch(e){}const ch=T[bk][c-1]||B[bk][c-1];return (ch[v]||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim()};
